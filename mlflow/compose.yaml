@@ -1,0 +1,85 @@
+# MLflow tracking and model registry with Authentik login and proxied SeaweedFS artifacts.
+# https://mlflow.org/docs/latest/self-hosting/architecture/tracking-server/
+# https://github.com/mlflow-oidc/mlflow-oidc-auth/blob/v11.7.1/docs/configuration.md
+# Dockhand Git stack on debian-02. Enable "Build images on deploy".
+#
+# Stack variables (in Dockhand):
+#   DB_HOST, DB_PORT          Postgres on debian-01
+#   DB_USER                   mlflow, owner of mlflow and mlflow_auth
+#   DB_PASS (secret)          use a URL-safe password (e.g. openssl rand -hex 32) for both URIs
+#   S3_ACCESS_KEY (secret)    seaweedfs_mlflow_access_key from the Ansible inventory
+#   S3_SECRET_KEY (secret)    seaweedfs_mlflow_secret_key from the Ansible inventory
+#   OIDC_CLIENT_ID            Authentik MLflow provider client ID
+#   OIDC_CLIENT_SECRET (secret)  Authentik MLflow provider client secret
+#   MLFLOW_SECRET_KEY (secret)   persistent session signing key (openssl rand -hex 32)
+#   MLFLOW_TRUSTED_PROXIES (optional)  frontend subnet on debian-02, defaults to 172.16.0.0/12
+services:
+  mlflow:
+    build: .
+    image: mlflow-oidc:3.18.0-11.7.1
+    pull_policy: build
+    restart: unless-stopped
+    # A single worker shares the plugin's in-process permission cache.
+    command: ["mlflow", "server", "--app-name", "oidc-auth", "--host", "0.0.0.0", "--port", "5000", "--workers", "1"]
+    environment:
+      MLFLOW_BACKEND_STORE_URI: postgresql+psycopg2://${DB_USER:?}:${DB_PASS:?}@${DB_HOST:?}:${DB_PORT:?}/mlflow?sslmode=require
+      OIDC_USERS_DB_URI: postgresql+psycopg2://${DB_USER:?}:${DB_PASS:?}@${DB_HOST:?}:${DB_PORT:?}/mlflow_auth?sslmode=require
+      MLFLOW_SERVER_ALLOWED_HOSTS: mlops.home.sauers.link,mlflow.debian-02.prod.home.sauers.link,localhost:5000
+      MLFLOW_SERVER_CORS_ALLOWED_ORIGINS: https://mlops.home.sauers.link
+
+      MLFLOW_ARTIFACTS_DESTINATION: s3://mlflow/artifacts
+      MLFLOW_S3_ENDPOINT_URL: https://s3-storage.data.home.sauers.link
+      MLFLOW_BOTO_CLIENT_ADDRESSING_STYLE: path
+      AWS_ACCESS_KEY_ID: ${S3_ACCESS_KEY:?}
+      AWS_SECRET_ACCESS_KEY: ${S3_SECRET_KEY:?}
+      AWS_DEFAULT_REGION: us-east-1
+
+      OIDC_DISCOVERY_URL: https://auth.home.sauers.link/application/o/mlflow/.well-known/openid-configuration
+      OIDC_CLIENT_ID: ${OIDC_CLIENT_ID:?}
+      OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:?}
+      OIDC_AUDIENCE: ${OIDC_CLIENT_ID:?}
+      OIDC_REDIRECT_URI: https://mlops.home.sauers.link/callback
+      OIDC_SCOPE: openid,profile,email
+      OIDC_GROUPS_ATTRIBUTE: groups
+      OIDC_GROUP_NAME: mlflow
+      OIDC_ADMIN_GROUP_NAME: mlflow-admin
+      SECRET_KEY: ${MLFLOW_SECRET_KEY:?}
+      SESSION_COOKIE_SECURE: "true"
+      # Covers Docker's default 172.x bridge pools. Set the exact frontend CIDR to narrow trust.
+      TRUSTED_PROXIES: ${MLFLOW_TRUSTED_PROXIES:-172.16.0.0/12}
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - >-
+          import json, urllib.request;
+          r = urllib.request.urlopen('http://localhost:5000/health', timeout=4);
+          raise SystemExit(json.load(r).get('status') != 'ok')
+      interval: 30s
+      timeout: 5s
+      start_period: 90s
+      retries: 3
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=frontend
+      # The OIDC plugin supplies its own FastAPI app. Apply the origin allowlist at ingress too.
+      - >-
+        traefik.http.routers.mlflow.rule=(Host(`mlflow.debian-02.prod.home.sauers.link`) || Host(`mlops.home.sauers.link`))
+        && (!HeaderRegexp(`Origin`, `.+`) || Header(`Origin`, `https://mlops.home.sauers.link`))
+      - traefik.http.routers.mlflow.tls=true
+      - traefik.http.routers.mlflow.tls.certresolver=cloudflare
+      - traefik.http.routers.mlflow.entrypoints=websecure
+      - traefik.http.routers.mlflow.service=mlflow
+      - traefik.http.services.mlflow.loadbalancer.server.port=5000
+      # Start browser sessions on the callback origin. PAT requests can use either host.
+      - traefik.http.routers.mlflow.middlewares=mlflow-login-host
+      - traefik.http.middlewares.mlflow-login-host.redirectregex.regex=^https://mlflow[.]debian-02[.]prod[.]home[.]sauers[.]link(/(login)?([?].*)?)$$
+      - traefik.http.middlewares.mlflow-login-host.redirectregex.replacement=https://mlops.home.sauers.link$${1}
+    # pg_dumpall covers both databases and TrueNAS snapshots cover artifacts.
+    networks:
+      - frontend
+
+networks:
+  frontend:
+    external: true
