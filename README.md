@@ -11,7 +11,7 @@ variables (see [Configuration and secrets](#configuration-and-secrets)) and runs
 `docker compose up`. The host itself (Docker, Dockhand, the shared `frontend` network)
 is provisioned by Ansible, which is not part of this repository.
 
-> **This repository is public.** Never commit secrets, tokens or personal URLs; put them
+> **This repository is public.** Never commit secrets, tokens or personal URLs. They must be put
 > into Dockhand stack variables instead.
 
 ## Hosts and stacks
@@ -56,7 +56,7 @@ Defined in [`traefik/traefik.yml`](traefik/traefik.yml), bound per VLAN in [`tra
 |---|---|---|---|
 | `web` | 80 | PROD, DATA, MGMT | Redirects to `websecure` |
 | `websecure` | 443 | PROD, DATA, MGMT | Long read timeout and encoded characters for Nextcloud |
-| `streaming` | 4444 | PROD, DATA | Jellyfin, also plain HTTP by IP |
+| `streaming` | 4444 | PROD, DATA | Jellyfin |
 
 There is no separate MGMT entrypoint: a router on `websecure` answers on all three addresses,
 and the `Host(...)` rule decides which names a service gets.

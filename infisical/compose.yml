@@ -1,9 +1,8 @@
 # Infisical secrets manager with a Redis cache.
 # Deployed by Dockhand (git stack) on debian-01. Database: external Postgres (postgres/ stack).
-# The folder and router name "infiscal" misspell Infisical; they stay because Dockhand refers to the path.
 #
 # Stack variables (in Dockhand):
-#   INFISCAL_VERSION                     image tag, pin to a specific version
+#   INFISICAL_VERSION                    image tag, pin to a specific version
 #   ENCRYPTION_KEY (secret), AUTH_SECRET (secret)
 #   POSTGRES_HOST, POSTGRES_PORT (default 5432), POSTGRES_DB, POSTGRES_USER
 #   POSTGRES_PASSWORD (secret)
@@ -19,7 +18,7 @@ services:
     depends_on:
       redis:
         condition: service_started
-    image: infisical/infisical:${INFISCAL_VERSION}
+    image: infisical/infisical:${INFISICAL_VERSION}
     pull_policy: always
     env_file: .env
     environment:
@@ -45,15 +44,15 @@ services:
     labels:
       # Backup
       - docker-volume-backup.stop-during-backup=true
-      # Traefik
+      # Traefik (the infiscal.* hosts are the old, misspelled names, kept so existing clients keep working)
       - traefik.enable=true
       - traefik.docker.network=frontend
-      - traefik.http.routers.infiscal.rule=Host(`infiscal.debian-01.prod.home.sauers.link`) || Host(`infiscal.debian-01.mgmt.home.sauers.link`)
-      - traefik.http.routers.infiscal.tls=true
-      - traefik.http.routers.infiscal.tls.certresolver=cloudflare
-      - traefik.http.routers.infiscal.entrypoints=websecure
-      - traefik.http.routers.infiscal.service=infiscal
-      - traefik.http.services.infiscal.loadbalancer.server.port=8080
+      - traefik.http.routers.infisical.rule=Host(`infisical.debian-01.prod.home.sauers.link`) || Host(`infisical.debian-01.mgmt.home.sauers.link`) || Host(`infiscal.debian-01.prod.home.sauers.link`) || Host(`infiscal.debian-01.mgmt.home.sauers.link`)
+      - traefik.http.routers.infisical.tls=true
+      - traefik.http.routers.infisical.tls.certresolver=cloudflare
+      - traefik.http.routers.infisical.entrypoints=websecure
+      - traefik.http.routers.infisical.service=infisical
+      - traefik.http.services.infisical.loadbalancer.server.port=8080
   redis:
     image: redis
     container_name: infisical-dev-redis
