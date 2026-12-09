@@ -6,6 +6,9 @@
 # Traefik cannot add query parameters to a proxied request, hence two steps:
 #   1. /h_da_florian         -> 302 to /h_da_florian/export?<export query> on the same host
 #   2. /h_da_florian/export  -> proxied to the h_da export page, query is kept
+#
+# The export query (user + hash) grants access to the timetable, so it is not in this public repo:
+# it comes from the Traefik stack variable ICAL_H_DA_FLORIAN_QUERY via Go templating (sprig env function).
 http:
   routers:
     ical-h-da-florian:
@@ -40,7 +43,7 @@ http:
     ical-h-da-florian-redirect:
       redirectRegex:
         regex: "^(https?://[^/]+)/h_da_florian(\\?.*)?$"
-        replacement: "${1}/h_da_florian/export?user=2348ec68-d985-4558-8737-d815f2a6a855feb6e74b-5574-4063-b183-59ac75aa9eb1&hash=124d9735e137a2e22a8d39d7b9067618&termgroup="
+        replacement: "${1}/h_da_florian/export?{{ env `ICAL_H_DA_FLORIAN_QUERY` }}"
         # 302: clients keep requesting /h_da_florian, so the target can be changed here later
         permanent: false
 

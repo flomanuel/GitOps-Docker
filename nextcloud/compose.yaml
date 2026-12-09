@@ -1,4 +1,10 @@
 ---
+# Nextcloud All-in-One. https://github.com/nextcloud/all-in-one#nextcloud-all-in-one
+# Deployed by Dockhand (git stack) on debian-02. No stack variables.
+# - The mastercontainer creates and manages all other Nextcloud containers (AIO admin UI on :8080).
+# - Traefik routes cloud.home.sauers.link via traefik/dynamic/debian-02/nextcloud.yml, because the
+#   apache container is created by AIO and cannot carry labels. APACHE_PORT must match the URL there.
+# - Not covered by backup/debian-02. Use the AIO built-in backup (configured in the AIO admin UI).
 name: nextcloud-aio
 services:
   nextcloud-aio-mastercontainer:
@@ -35,6 +41,3 @@ networks:
       com.docker.network.driver.mtu: 1440
   frontend:
     external: true
-
-
-# See https://github.com/nextcloud/all-in-one#nextcloud-all-in-one

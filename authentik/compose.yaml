@@ -1,4 +1,19 @@
-# See https://docs.goauthentik.io/install-config/install/docker-compose/
+# authentik identity provider: SSO/OIDC for paperless-ngx, MLflow and others.
+# https://docs.goauthentik.io/install-config/install/docker-compose/
+# Deployed by Dockhand (git stack) on debian-02. Database: Postgres on debian-01 (postgres/ stack).
+#
+# Stack variables (in Dockhand):
+#   PG_HOST, PG_PORT, PG_SSL_MODE        Postgres on debian-01
+#   PG_USER, PG_DB                       optional, both default to "authentik"
+#   PG_PASS (secret)
+#   AUTHENTIK_SECRET_KEY (secret)        required
+#   AUTHENTIK_EMAIL__HOST                required
+#   AUTHENTIK_EMAIL__PORT, AUTHENTIK_EMAIL__FROM, AUTHENTIK_EMAIL__USERNAME,
+#   AUTHENTIK_EMAIL__USE_TLS, AUTHENTIK_EMAIL__USE_SSL
+#   AUTHENTIK_EMAIL__PASSWORD (secret)
+#   AUTHENTIK_IMAGE, AUTHENTIK_TAG       optional, default ghcr.io/goauthentik/server:2026.8.3
+#   AUTHENTIK_LOG_LEVEL                  optional, defaults to debug
+# Data, certs and custom templates are backed up by backup/debian-02.
 services:
   server:
     command: server
@@ -24,8 +39,10 @@ services:
     restart: unless-stopped
     shm_size: 512mb
     volumes:
-    - ./data:/data
-    - ./custom-templates:/templates
+    # Absolute paths, like traefik/postgres: data stays outside the Hawser stack checkout
+    # (/opt/hawser/stacks/authentik), and backup/debian-02 archives /opt/authentik.
+    - /opt/authentik/data:/data
+    - /opt/authentik/custom-templates:/templates
     labels:
       - traefik.enable=true
       - traefik.docker.network=frontend
@@ -66,9 +83,9 @@ services:
     user: root
     volumes:
     - /var/run/docker.sock:/var/run/docker.sock
-    - ./data:/data
-    - ./certs:/certs
-    - ./custom-templates:/templates
+    - /opt/authentik/data:/data
+    - /opt/authentik/certs:/certs
+    - /opt/authentik/custom-templates:/templates
     networks:
       - authentik
     labels:

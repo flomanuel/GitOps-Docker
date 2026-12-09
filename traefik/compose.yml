@@ -1,14 +1,17 @@
 # Traefik reverse proxy, one instance per docker host. Deployed by Dockhand (git stack).
-# - Entrypoints are bound per VLAN, so a router picks its network via `entrypoints=`:
-#     web/websecure  -> PROD and DATA addresses (:80/:443)
-#     mgmt           -> MGMT address (:443 on the host, :4444 in the container)
-#     streaming      -> PROD and DATA addresses (:4444 on the host, :4444 in the container), used by Jellyfin
+# - Entrypoints (traefik.yml) and the host addresses they are bound to:
+#     web/websecure  -> :80/:443 on the PROD, DATA and MGMT addresses (web redirects to websecure)
+#     streaming      -> :4444 on the PROD and DATA addresses, used by Jellyfin
+#   There is no MGMT-only entrypoint: routers on websecure answer on all three addresses,
+#   the Host rule (e.g. *.mgmt.home.sauers.link) decides which names a service gets.
 # - The shared "frontend" network is created by Ansible (docker_networks), not by this stack.
 #
 # Stack variables (per environment, in Dockhand):
 #   PROD_IP, DATA_IP, MGMT_IP     host addresses to bind to
 #   TRAEFIK_HOST                  host name (e.g. debian-02), selects ./dynamic/<host>/ for the file provider
 #   CF_DNS_API_TOKEN (secret)     Cloudflare Zone:DNS:Edit, ACME DNS challenge
+#   ICAL_H_DA_FLORIAN_QUERY (secret)  debian-02 only: query string of the h_da iCal export
+#                                 (user=...&hash=...&termgroup=), used by dynamic/debian-02/ical.yml
 services:
   traefik:
     image: traefik:v3.7.14
@@ -27,12 +30,14 @@ services:
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
       - ./traefik.yml:/etc/traefik/traefik.yml:ro
-      # Host-specific dynamic config (file provider) for services that cannot use docker labels, e.g. Nextcloud AIO.
+      # Host-specific dynamic config (file provider) for services that cannot use docker labels, e.g. Nextcloud AIO or other VMs.
       - ./dynamic/${TRAEFIK_HOST:?}/:/etc/traefik/dynamic/:ro
       # Absolute path: ACME certs stay in the pre-Dockhand location (backed up by the backup stack).
       - /opt/traefik/data/certs/:/var/traefik/certs/:rw
     environment:
       CF_DNS_API_TOKEN: ${CF_DNS_API_TOKEN:?}
+      # Read by the dynamic config via {{ env }}. Empty on hosts that do not need it.
+      ICAL_H_DA_FLORIAN_QUERY: ${ICAL_H_DA_FLORIAN_QUERY:-}
     restart: unless-stopped
     labels:
       # Backup

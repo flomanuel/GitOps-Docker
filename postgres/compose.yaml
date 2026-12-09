@@ -1,5 +1,6 @@
 # PostgreSQL + pgAdmin. https://hub.docker.com/_/postgres
-# Deployed by Dockhand (git stack) on debian-01.
+# Deployed by Dockhand (git stack) on debian-01. Used by authentik, Infisical, paperless-ngx and MLflow.
+# The networks "postgres" and "frontend" are external and must exist before deploying.
 #
 # Stack variables (in Dockhand):
 #   PGADMIN_EMAIL                  pgAdmin login
@@ -26,7 +27,7 @@ services:
       - -c
       - config_file=/opt/postgres/postgres.conf
       - -c
-      # See https://www.postgresql.org/docs/14/runtime-config-resource.html#GUC-SHARED-BUFFERS
+      # See https://www.postgresql.org/docs/current/runtime-config-resource.html#GUC-SHARED-BUFFERS
       - shared_buffers=2GB # 25 % of system memory
       - -c
       - max_connections=200
@@ -44,7 +45,8 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
-    ports: # todo: solve via traefik
+    # Published for clients on other hosts (the debian-02 stacks). todo: solve via traefik
+    ports:
       - "5432:5432"
 
   # pgAdmin runs as uid 5050; a fresh bind mount would be root-owned.

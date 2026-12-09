@@ -1,3 +1,17 @@
+# Infisical secrets manager with a Redis cache.
+# Deployed by Dockhand (git stack) on debian-01. Database: external Postgres (postgres/ stack).
+# The folder and router name "infiscal" misspell Infisical; they stay because Dockhand refers to the path.
+#
+# Stack variables (in Dockhand):
+#   INFISCAL_VERSION                     image tag, pin to a specific version
+#   ENCRYPTION_KEY (secret), AUTH_SECRET (secret)
+#   POSTGRES_HOST, POSTGRES_PORT (default 5432), POSTGRES_DB, POSTGRES_USER
+#   POSTGRES_PASSWORD (secret)
+#   REDIS_URL                            e.g. redis://redis:6379
+#   SITE_URL                             public URL of the instance
+#   SMTP_HOST, SMTP_PORT, SMTP_FROM_ADDRESS, SMTP_FROM_NAME, SMTP_USERNAME
+#   SMTP_PASSWORD (secret)
+# All data lives in Postgres, which the pg_dumpall in backup/debian-01 covers.
 services:
   backend:
     container_name: infisical-backend
@@ -5,7 +19,7 @@ services:
     depends_on:
       redis:
         condition: service_started
-    image: infisical/infisical:${INFISCAL_VERSION} # PIN THIS TO A SPECIFIC TAG
+    image: infisical/infisical:${INFISCAL_VERSION}
     pull_policy: always
     env_file: .env
     environment:
@@ -50,7 +64,7 @@ services:
     networks:
       - infisical
     volumes:
-      - redis_data:/data # no need to back up, stores only remporary data
+      - redis_data:/data # no need to back up, stores only temporary data
 
 volumes:
   redis_data:

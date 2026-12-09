@@ -1,3 +1,17 @@
+# paperless-ngx document management with Tika and Gotenberg (Office and e-mail files) and authentik login.
+# https://docs.paperless-ngx.com/setup/#docker
+# Deployed by Dockhand (git stack) on debian-02. Database: Postgres on debian-01 (postgres/ stack).
+#
+# Stack variables (in Dockhand):
+#   WEBSERVER_VERSION, REDIS_VERSION, TIKA_VERSION, GOTENBERG_VERSION   image tags
+#   PAPERLESS_URL                        e.g. https://docs.home.sauers.link
+#   PAPERLESS_SECRET_KEY (secret)
+#   DB_HOST, DB_PORT, DB_NAME, DB_USER
+#   DB_PASS (secret)
+#   SSO_CLIENT_ID                        authentik paperless-ngx provider client ID
+#   SSO_CLIENT_SECRET (secret)           authentik paperless-ngx provider client secret
+#   PAPERLESS_SOCIAL_AUTO_SIGNUP         optional, defaults to true
+# Data, media and consume dirs are under /mnt/paperless-ngx, a TrueNAS mount covered by TrueNAS snapshots.
 services:
   broker:
     image: docker.io/valkey/valkey:${REDIS_VERSION}
@@ -15,14 +29,6 @@ services:
       USERMAP_UID: 3001
       USERMAP_GID: 3007
       PAPERLESS_CONSUMER_RECURSIVE: true
-  # DB access
-  # PAPERLESS_DBENGINE: postgresql
-  # PAPERLESS_DBHOST: ${DB_HOST}
-  # PAPERLESS_DBPORT: ${DB_PORT}
-  # PAPERLESS_DBNAME: ${DB_NAME}
-  # PAPERLESS_DBUSER: ${DB_USER}
-  # PAPERLESS_DBPASS: ${DB_PASS}
-  # PAPERLESS_DB_OPTIONS: "sslmode=require"
   webserver:
     image: ghcr.io/paperless-ngx/paperless-ngx:${WEBSERVER_VERSION}
     restart: unless-stopped

@@ -1,8 +1,13 @@
+# Jellyfin media server. https://jellyfin.org/docs/
+# Deployed by Dockhand (git stack) on debian-01. No stack variables.
+# - Media from /mnt/media is mounted read-only. Config and cache live on the SSD under /srv/jellyfin.
+# - Hardware transcoding uses /dev/dri/renderD128 (host group "render").
+# - Config is backed up by backup/debian-01. The cache can be recreated.
 services:
   jellyfin:
     image: jellyfin/jellyfin
     container_name: jellyfin
-    # Optional - specify the uid and gid you would like Jellyfin to use instead of root
+    # Run as a non-root user with read access to /mnt/media
     user: 3001:3007
     group_add:
       - "991" # host group "render"
