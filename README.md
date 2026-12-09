@@ -1,4 +1,8 @@
+![GitOps-Docker: Git → GitOps sync → Docker Compose → Traefik on the home server](docs/assets/GitOps-Docker%20mit%20Traefik-Pipeline.png)
+
 # GitOps-Docker
+
+[![License: AGPL v3](https://img.shields.io/badge/License-AGPL_v3-blue.svg)](LICENSE)
 
 Docker Compose stacks for the home server, deployed as Git stacks by Dockhand.
 
