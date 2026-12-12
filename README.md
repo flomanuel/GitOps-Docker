@@ -22,6 +22,7 @@ is provisioned by Ansible, which is not part of this repository.
 | [`postgres/`](postgres/compose.yaml) | debian-01 | PostgreSQL 18 (TLS) for authentik, Infisical, paperless-ngx and MLflow, plus pgAdmin | `postgres.debian-01.mgmt.home.sauers.link` (pgAdmin), port 5432 |
 | [`infiscal/`](infiscal/compose.yml) | debian-01 | Infisical secrets manager | `infiscal.debian-01.{prod,mgmt}.home.sauers.link` |
 | [`jellyfin/`](jellyfin/compose.yml) | debian-01 | Media server with hardware transcoding | `streaming.home.sauers.link`, `http://<host-ip>:4444` |
+| [`duckdb/`](duckdb/compose.yaml) | debian-01 | DuckDB server (Quack protocol), per-client tokens, databases in `/srv/duckdb/data` | `quack:duckdb.home.sauers.link:443` |
 | [`backup/debian-01/`](backup/debian-01/compose.yaml) | debian-01 | Nightly encrypted backups to S3 | – |
 | [`authentik/`](authentik/compose.yaml) | debian-02 | Identity provider (SSO/OIDC) | `auth.home.sauers.link` |
 | [`nextcloud/`](nextcloud/compose.yaml) | debian-02 | Nextcloud All-in-One | `cloud.home.sauers.link` |
@@ -127,6 +128,7 @@ The `backup/<host>/` stacks run [offen/docker-volume-backup](https://offen.githu
 | All Postgres databases (`pg_dumpall` in `/opt/postgres/backup`) | `backup/debian-01` |
 | Dockhand database (`/opt/dockhand/data`) | `backup/debian-01` (the `ENCRYPTION_KEY` is in Ansible's `secrets.yml`) |
 | Jellyfin config (`/srv/jellyfin/config`) | `backup/debian-01` |
+| DuckDB databases (`/srv/duckdb/data`, container stopped during backup) | `backup/debian-01` |
 | authentik data, certs and templates (`/opt/authentik/...`) | `backup/debian-02` |
 | MLflow artifacts (SeaweedFS) | TrueNAS snapshots |
 | Nextcloud | not in a backup stack; use the AIO built-in backup |

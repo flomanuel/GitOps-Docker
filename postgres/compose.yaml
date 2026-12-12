@@ -32,6 +32,12 @@ services:
       - -c
       - max_connections=200
     labels:
+      - traefik.enable=true
+      - traefik.docker.network=frontend
+      - traefik.http.routers.pgadmin.rule=Host(`db.prod.home.sauers.link`)
+      - traefik.http.routers.pgadmin.tls=true
+      - traefik.http.routers.pgadmin.tls.certresolver=cloudflare
+      - traefik.http.routers.pgadmin.entrypoints=websecure
       # Refresh planner stats, then run sql dump before backup jobs collects it.
       # vacuumdb uses ";" -> a failed vacuum never blocks the dump.
       # Write tmp -> failed dump never overrides a good one

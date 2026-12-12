@@ -1,0 +1,54 @@
+# DuckDB server speaking the Quack protocol (DuckDB's client-server RPC), TLS terminated by Traefik.
+# https://duckdb.org/quack/
+# https://duckdb.org/docs/2.0/quack/security.html
+# Dockhand Git stack on debian-01. Enable "Build images on deploy".
+# Runbook (setup, clients, copying local databases): IaC repo, docs/runbooks/duckdb.md
+#
+# Every /srv/duckdb/data/<name>.duckdb is attached at start-up as catalog <name>; restart the
+# stack after copying in a new file. /srv/duckdb is the duckdb-data disk, owned by admin (uid 1000).
+# Clients: ATTACH 'quack:duckdb.home.sauers.link:443' AS remote (TOKEN '<token>');
+#
+# Stack variables (from Infisical):
+#   QUACK_TOKENS (secret)   comma-separated client:token pairs, e.g. laptop:<token>,k3s:<token>.
+#                           Names [A-Za-z0-9_.-]+, tokens at least 32 characters without commas
+#                           (openssl rand -hex 32). Redeploy to add or revoke a client.
+services:
+  duckdb:
+    build: .
+    image: duckdb-quack:2.0.1
+    pull_policy: build
+    restart: unless-stopped
+    environment:
+      QUACK_TOKENS: ${QUACK_TOKENS:?}
+      DUCKDB_MEMORY_LIMIT: 4GB
+      DUCKDB_THREADS: "4"
+    # memory_limit only bounds DuckDB's buffer manager; leave headroom for the rest of the process.
+    mem_limit: 5g
+    # server.py checkpoints every database on SIGTERM.
+    stop_grace_period: 2m
+    volumes:
+      - /srv/duckdb:/srv/duckdb
+    healthcheck:
+      test: ["CMD", "python", "/opt/duckdb/healthcheck.py"]
+      interval: 30s
+      timeout: 10s
+      start_period: 30s
+      retries: 3
+    labels:
+      # A live DuckDB file is not safe to copy; backup/debian-01 stops this container instead.
+      - docker-volume-backup.stop-during-backup=true
+      - traefik.enable=true
+      - traefik.docker.network=frontend
+      - traefik.http.routers.duckdb.rule=Host(`duckdb.prod.home.sauers.link`)
+      - traefik.http.routers.duckdb.tls=true
+      - traefik.http.routers.duckdb.tls.certresolver=cloudflare
+      - traefik.http.routers.duckdb.entrypoints=websecure
+      - traefik.http.routers.duckdb.service=duckdb
+      # Plain HTTP/1.1 upstream, as in the Quack reverse-proxy guide. Traefik does not buffer bodies.
+      - traefik.http.services.duckdb.loadbalancer.server.port=9494
+    networks:
+      - frontend
+
+networks:
+  frontend:
+    external: true

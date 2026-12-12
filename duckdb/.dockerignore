@@ -1,0 +1,5 @@
+# Dockhand writes stack environment files alongside the Dockerfile.
+*
+!Dockerfile
+!server.py
+!healthcheck.py
