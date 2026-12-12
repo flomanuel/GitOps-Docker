@@ -19,7 +19,7 @@ services:
     pull_policy: build
     restart: unless-stopped
     environment:
-      QUACK_TOKENS: ${QUACK_TOKENS:?}
+      QUACK_TOKENS: ${QUACK_TOKENS}
       DUCKDB_MEMORY_LIMIT: 4GB
       DUCKDB_THREADS: "4"
     # memory_limit only bounds DuckDB's buffer manager; leave headroom for the rest of the process.
