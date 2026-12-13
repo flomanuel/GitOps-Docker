@@ -25,8 +25,8 @@ services:
       NOTIFICATION_URLS: ${BACKUP_NOTIFICATION_URLS:-}
       NOTIFICATION_LEVEL: error
       TZ: Europe/Berlin
-      # Re-creatable Dockhand caches.
-      BACKUP_EXCLUDE_REGEXP: ^/backup/dockhand/data/(scanner-cache|tmp)/
+      # Re-creatable Dockhand caches and DuckDB spill files.
+      BACKUP_EXCLUDE_REGEXP: ^/backup/(dockhand/data/(scanner-cache|tmp)|duckdb/(tmp|lost\+found))/
     volumes:
       # Runs the archive-pre/-post label commands and stops labeled containers.
       - /var/run/docker.sock:/var/run/docker.sock:ro
@@ -36,3 +36,5 @@ services:
       # Dockhand DB (stacks, encrypted secrets). The ENCRYPTION_KEY is NOT in here; it lives in Ansible's secrets.yml.
       - /opt/dockhand/data:/backup/dockhand/data:ro
       - /srv/jellyfin/config:/backup/jellyfin/config:ro # cache is re-creatable
+      # DuckDB files; the duckdb container is stopped (and checkpoints) during the backup.
+      - /srv/duckdb:/backup/duckdb:ro
