@@ -39,7 +39,7 @@ services:
       - docker-volume-backup.stop-during-backup=true
       - traefik.enable=true
       - traefik.docker.network=frontend
-      - traefik.http.routers.duckdb.rule=Host(`duckdb.prod.home.sauers.link`)
+      - traefik.http.routers.duckdb.rule=Host(`duckdb.home.sauers.link`)
       - traefik.http.routers.duckdb.tls=true
       - traefik.http.routers.duckdb.tls.certresolver=cloudflare
       - traefik.http.routers.duckdb.entrypoints=websecure
